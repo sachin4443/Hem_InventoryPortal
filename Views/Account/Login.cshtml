@@ -1,0 +1,39 @@
+@model HemInventory.Controllers.AccountController.LoginModel
+@{ ViewData["Title"] = "Log in"; Layout = "_AuthLayout"; }
+<h5 class="mb-1">Welcome back</h5>
+<p class="text-muted small mb-3">Log in with your email or mobile number.</p>
+@if (ViewData["Error"] is string e) { <div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle-fill me-1"></i>@e</div> }
+<form method="post" action="/Account/Login" id="loginForm" autocomplete="on">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    <input type="hidden" name="CaptchaToken" id="captchaToken" />
+    <input type="hidden" name="CaptchaCode" id="captchaCode" />
+    <label class="form-label small fw-semibold" for="login">Email or mobile</label>
+    <input class="form-control pt-input mb-3" id="login" name="Login" value="@Model.Login" required maxlength="150" autofocus autocomplete="username" />
+    <label class="form-label small fw-semibold" for="password">Password</label>
+    <div class="pt-pass mb-3">
+        <input class="form-control pt-input" id="password" name="Password" type="password" required maxlength="100" autocomplete="current-password" />
+        <button type="button" class="pt-eye" data-eye="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+    </div>
+    <div class="hem-captcha" id="loginCaptcha" data-hem-captcha data-autoload></div>
+    <button class="btn btn-brand w-100 py-2" type="submit"><i class="bi bi-box-arrow-in-right me-1"></i>Log in</button>
+</form>
+<p class="text-muted small mt-3 mb-0 text-center">Forgot your password? Ask the admin to set a new one.</p>
+@section Scripts {
+<script>
+    document.getElementById('loginForm').addEventListener('submit', function (e) {
+        var msg = HemCaptcha.check('#loginCaptcha');
+        if (msg) { e.preventDefault(); return; }
+        var d = HemCaptcha.data('#loginCaptcha');
+        document.getElementById('captchaToken').value = d.captchaToken || '';
+        document.getElementById('captchaCode').value = d.captchaCode || '';
+    });
+    document.querySelectorAll('[data-eye]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var i = document.getElementById(b.dataset.eye);
+            i.type = i.type === 'password' ? 'text' : 'password';
+            b.innerHTML = i.type === 'password' ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+        });
+    });
+</script>
+}

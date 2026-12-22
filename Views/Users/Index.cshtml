@@ -1,0 +1,114 @@
+@model List<AppUser>
+@{
+    ViewData["Title"] = "Users";
+    var roles = (List<AppRole>)ViewData["Roles"]!;
+    var r = (MenuRight)ViewData["Rights"]!;
+}
+<div class="pt-head">
+    <div><h3><i class="bi bi-people"></i>Users</h3><p>Add the people who use this portal, give each a role, and turn them on or off.</p></div>
+    @if (r.Add) { <button class="btn btn-brand" data-user-new><i class="bi bi-person-plus me-1"></i>Add user</button> }
+</div>
+<form class="pt-card pt-filters" method="get">
+    <input class="form-control" name="q" value="@ViewData["Q"]" placeholder="Search name, email, mobile" />
+    <select class="form-select" name="roleId">
+        <option value="">All roles</option>
+        @foreach (var x in roles) { <option value="@x.Id" selected="@((int?)ViewData["RoleId"] == x.Id)">@x.Name</option> }
+    </select>
+    <select class="form-select" name="status">
+        <option value="">All</option>
+        <option value="active" selected="@((string?)ViewData["Status"] == "active")">Active</option>
+        <option value="off" selected="@((string?)ViewData["Status"] == "off")">Turned off</option>
+    </select>
+    <button class="btn btn-outline-brand" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+</form>
+<div class="pt-card p-0">
+    <div class="table-responsive">
+        <table class="table pt-table mb-0">
+            <thead><tr><th>Name</th><th>Email / mobile</th><th>Role</th><th>Status</th><th>Last login</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">No users found.</td></tr> }
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td><b>@u.FullName</b><div class="small text-muted">@u.Designation</div></td>
+                    <td>@u.Email<div class="small text-muted">@u.Mobile</div></td>
+                    <td><span class="badge pt-badge">@u.Role?.Name</span></td>
+                    <td>@if (u.IsActive) { <span class="badge text-bg-success">Active</span> } else { <span class="badge text-bg-secondary">Off</span> }</td>
+                    <td class="small">@(u.LastLoginAt?.AddMinutes(330).ToString("dd MMM yyyy, hh:mm tt") ?? "—")</td>
+                    <td class="text-end text-nowrap">
+                        @if (r.Edit)
+                        {
+                            <button class="btn btn-sm btn-outline-brand" data-user-edit
+                                    data-id="@u.Id" data-name="@u.FullName" data-email="@u.Email" data-mobile="@u.Mobile"
+                                    data-designation="@u.Designation" data-role="@u.RoleId" data-active="@(u.IsActive ? "1" : "0")"><i class="bi bi-pencil"></i> Edit</button>
+                            <form method="post" action="/Users/Toggle" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <button class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")" type="submit">@(u.IsActive ? "Turn off" : "Turn on")</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" action="/Users/Save">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" id="uId" value="0" />
+            <div class="modal-header"><h5 class="modal-title" id="uTitle">Add user</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label small">Full name *</label><input class="form-control" name="FullName" id="uName" required maxlength="60" data-guard="name" /></div>
+                    <div class="col-md-7"><label class="form-label small">Email (login) *</label><input class="form-control" type="email" name="Email" id="uEmail" required maxlength="150" /></div>
+                    <div class="col-md-5"><label class="form-label small">Mobile</label><input class="form-control" name="Mobile" id="uMobile" inputmode="numeric" data-guard="mobile" /></div>
+                    <div class="col-md-7"><label class="form-label small">Designation</label><input class="form-control" name="Designation" id="uDesignation" maxlength="100" /></div>
+                    <div class="col-md-5"><label class="form-label small">Role *</label>
+                        <select class="form-select" name="RoleId" id="uRole" required>
+                            @foreach (var x in roles.Where(x => x.IsActive)) { <option value="@x.Id">@x.Name</option> }
+                        </select>
+                    </div>
+                    <div class="col-12"><label class="form-label small" id="uPassLabel">Password *</label><input class="form-control" type="password" name="Password" id="uPass" minlength="8" maxlength="100" autocomplete="new-password" />
+                        <div class="form-text" id="uPassHelp">At least 8 characters, with letters and numbers. Give it to the user; they can change it on their profile.</div></div>
+                    <div class="col-12 form-check ms-1"><input class="form-check-input" type="checkbox" name="IsActive" value="true" id="uActive" checked /><label class="form-check-label" for="uActive">Active (can log in)</label></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-brand" type="submit"><i class="bi bi-save me-1"></i>Save</button></div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+<script src="~/js/hem-captcha.js" asp-append-version="true"></script>
+<script>
+    (function () {
+        var modal = new bootstrap.Modal(document.getElementById('userModal'));
+        function v(id, val) { document.getElementById(id).value = val || ''; }
+        document.querySelectorAll('[data-user-new]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                v('uId', '0'); v('uName'); v('uEmail'); v('uMobile'); v('uDesignation'); v('uPass');
+                document.getElementById('uActive').checked = true;
+                document.getElementById('uPass').required = true;
+                document.getElementById('uTitle').textContent = 'Add user';
+                document.getElementById('uPassLabel').textContent = 'Password *';
+                modal.show();
+            });
+        });
+        document.querySelectorAll('[data-user-edit]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var d = b.dataset;
+                v('uId', d.id); v('uName', d.name); v('uEmail', d.email); v('uMobile', d.mobile); v('uDesignation', d.designation); v('uPass');
+                v('uRole', d.role);
+                document.getElementById('uActive').checked = d.active === '1';
+                document.getElementById('uPass').required = false;
+                document.getElementById('uTitle').textContent = 'Edit ' + d.name;
+                document.getElementById('uPassLabel').textContent = 'New password (leave empty to keep)';
+                modal.show();
+            });
+        });
+    })();
+</script>
+}

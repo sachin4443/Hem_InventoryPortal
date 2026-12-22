@@ -1,0 +1,19 @@
+@model HemInventory.Controllers.AccountController.SetupModel
+@{ ViewData["Title"] = "First admin"; Layout = "_AuthLayout"; }
+<h5 class="mb-1">Create the first admin</h5>
+<p class="text-muted small mb-3">This page works only once, while there is no user. The admin can then add other users, roles and rights.</p>
+@if (ViewData["Error"] is string e) { <div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle-fill me-1"></i>@e</div> }
+<form method="post" action="/Account/Setup">
+    @Html.AntiForgeryToken()
+    <label class="form-label small fw-semibold">Full name</label>
+    <input class="form-control pt-input mb-2" name="FullName" value="@Model.FullName" required maxlength="60" data-guard="name" />
+    <label class="form-label small fw-semibold">Email (used to log in)</label>
+    <input class="form-control pt-input mb-2" name="Email" type="email" value="@Model.Email" required maxlength="150" />
+    <label class="form-label small fw-semibold">Mobile (optional)</label>
+    <input class="form-control pt-input mb-2" name="Mobile" value="@Model.Mobile" inputmode="numeric" data-guard="mobile" />
+    <label class="form-label small fw-semibold">Password</label>
+    <input class="form-control pt-input mb-2" name="Password" type="password" required minlength="8" maxlength="100" autocomplete="new-password" />
+    <label class="form-label small fw-semibold">Password again</label>
+    <input class="form-control pt-input mb-3" name="ConfirmPassword" type="password" required minlength="8" maxlength="100" autocomplete="new-password" />
+    <button class="btn btn-brand w-100 py-2" type="submit"><i class="bi bi-person-check me-1"></i>Create admin</button>
+</form>

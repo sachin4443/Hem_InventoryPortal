@@ -1,0 +1,62 @@
+@model AppRole
+@{
+    ViewData["Title"] = "Rights of " + Model.Name;
+    var menus = (List<AppMenu>)ViewData["Menus"]!;
+    bool canEdit = (bool)ViewData["CanEdit"]! && !Model.IsAdmin;
+    string[] cols = { "view", "add", "edit", "delete", "export", "print" };
+    bool Has(AppMenu m, string c)
+    {
+        if (Model.IsAdmin) return true;
+        var r = Model.Rights.FirstOrDefault(x => x.MenuId == m.Id);
+        return r != null && c switch { "view" => r.CanView, "add" => r.CanAdd, "edit" => r.CanEdit, "delete" => r.CanDelete, "export" => r.CanExport, _ => r.CanPrint };
+    }
+}
+<div class="pt-head">
+    <div><h3><i class="bi bi-ui-checks-grid"></i>Rights of @Model.Name</h3>
+        <p>@(Model.IsAdmin ? "The Admin role always has every right." : "Tick what this role may do on each page. Any right also gives View.")</p></div>
+    <a class="btn btn-light" href="/Roles"><i class="bi bi-arrow-left me-1"></i>All roles</a>
+</div>
+<form method="post" action="/Roles/Rights/@Model.Id" class="pt-card p-0">
+    @Html.AntiForgeryToken()
+    <div class="table-responsive">
+        <table class="table pt-table pt-rights mb-0">
+            <thead>
+                <tr><th>Page</th>
+                    @foreach (var c in cols) { <th class="text-center">@(char.ToUpper(c[0]) + c[1..])<br />@if (canEdit) { <input type="checkbox" class="form-check-input" data-col="@c" title="All" /> }</th> }
+                    <th class="text-center">All</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var g in menus.GroupBy(m => m.Group ?? ""))
+            {
+                <tr class="pt-rights-group"><td colspan="8">@g.Key</td></tr>
+                @foreach (var m in g)
+                {
+                    <tr>
+                        <td><i class="bi @m.Icon me-2 text-muted"></i>@m.Title</td>
+                        @foreach (var c in cols) { <td class="text-center"><input type="checkbox" class="form-check-input" name="r_@(m.Id)_@c" data-c="@c" checked="@Has(m, c)" disabled="@(!canEdit)" /></td> }
+                        <td class="text-center">@if (canEdit) { <input type="checkbox" class="form-check-input" data-row /> }</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (canEdit) { <div class="p-3 border-top"><button class="btn btn-brand" type="submit"><i class="bi bi-save me-1"></i>Save rights</button></div> }
+</form>
+@section Scripts {
+<script>
+    document.querySelectorAll('[data-col]').forEach(function (h) {
+        h.addEventListener('change', function () { document.querySelectorAll('input[data-c="' + h.dataset.col + '"]').forEach(function (x) { x.checked = h.checked; }); });
+    });
+    document.querySelectorAll('[data-row]').forEach(function (h) {
+        h.addEventListener('change', function () { h.closest('tr').querySelectorAll('input[data-c]').forEach(function (x) { x.checked = h.checked; }); });
+    });
+    // any right also gives view
+    document.querySelectorAll('input[data-c]').forEach(function (x) {
+        x.addEventListener('change', function () {
+            if (x.checked && x.dataset.c !== 'view') x.closest('tr').querySelector('input[data-c="view"]').checked = true;
+        });
+    });
+</script>
+}

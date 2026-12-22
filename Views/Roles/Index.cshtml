@@ -1,0 +1,75 @@
+@model List<AppRole>
+@{
+    ViewData["Title"] = "Roles & Rights";
+    var counts = (Dictionary<int, int>)ViewData["Counts"]!;
+    var r = (MenuRight)ViewData["Rights"]!;
+}
+<div class="pt-head">
+    <div><h3><i class="bi bi-shield-lock"></i>Roles &amp; Rights</h3><p>A role decides which pages a user sees and what they may do there (view, add, edit, delete, export, print).</p></div>
+    @if (r.Add) { <button class="btn btn-brand" data-role-new><i class="bi bi-plus-lg me-1"></i>Add role</button> }
+</div>
+<div class="row g-3">
+    @foreach (var role in Model)
+    {
+        <div class="col-md-6 col-xl-4">
+            <div class="pt-card h-100 pt-role">
+                <div class="d-flex align-items-start gap-2">
+                    <span class="pt-role-ic"><i class="bi @(role.IsAdmin ? "bi-star-fill" : "bi-person-badge")"></i></span>
+                    <div class="flex-grow-1">
+                        <h6 class="mb-0">@role.Name @if (!role.IsActive) { <span class="badge text-bg-secondary ms-1">Off</span> }</h6>
+                        <div class="small text-muted">@(role.Description ?? (role.IsAdmin ? "Full rights on everything" : ""))</div>
+                    </div>
+                </div>
+                <div class="small mt-2"><i class="bi bi-people me-1"></i>@(counts.TryGetValue(role.Id, out var n) ? n : 0) user(s)</div>
+                <div class="mt-3 d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm btn-brand" href="/Roles/Rights/@role.Id"><i class="bi bi-ui-checks-grid me-1"></i>@(role.IsAdmin ? "See rights" : "Rights")</a>
+                    @if (r.Edit)
+                    {
+                        <button class="btn btn-sm btn-outline-brand" data-role-edit data-id="@role.Id" data-name="@role.Name" data-description="@role.Description" data-active="@(role.IsActive ? "1" : "0")" data-admin="@(role.IsAdmin ? "1" : "0")"><i class="bi bi-pencil"></i> Edit</button>
+                    }
+                    @if (r.Delete && !role.IsAdmin)
+                    {
+                        <form method="post" action="/Roles/Delete" class="d-inline" onsubmit="return confirm('Delete the role @role.Name?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@role.Id" />
+                            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+<div class="modal fade" id="roleModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" action="/Roles/Save">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" id="rId" value="0" />
+            <div class="modal-header"><h5 class="modal-title" id="rTitle">Add role</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="form-label small">Role name *</label><input class="form-control mb-2" name="Name" id="rName" required maxlength="60" />
+                <label class="form-label small">Description</label><input class="form-control mb-2" name="Description" id="rDescription" maxlength="250" />
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="IsActive" value="true" id="rActive" checked /><label class="form-check-label" for="rActive">Active</label></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-brand" type="submit">Save</button></div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+<script>
+    (function () {
+        var modal = new bootstrap.Modal(document.getElementById('roleModal'));
+        function v(id, val) { document.getElementById(id).value = val || ''; }
+        document.querySelectorAll('[data-role-new]').forEach(function (b) {
+            b.addEventListener('click', function () { v('rId', '0'); v('rName'); v('rDescription'); document.getElementById('rActive').checked = true; document.getElementById('rActive').disabled = false; document.getElementById('rTitle').textContent = 'Add role'; modal.show(); });
+        });
+        document.querySelectorAll('[data-role-edit]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var d = b.dataset; v('rId', d.id); v('rName', d.name); v('rDescription', d.description);
+                var a = document.getElementById('rActive'); a.checked = d.active === '1'; a.disabled = d.admin === '1';
+                document.getElementById('rTitle').textContent = 'Edit ' + d.name; modal.show();
+            });
+        });
+    })();
+</script>
+}

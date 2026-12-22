@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+wwwroot/uploads/profiles/*
+!wwwroot/uploads/profiles/.gitkeep
+wwwroot/uploads/inventory/
+appsettings.*.local.json

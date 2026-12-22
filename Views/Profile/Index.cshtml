@@ -1,0 +1,63 @@
+@model AppUser
+@{
+    ViewData["Title"] = "My profile";
+    string initials = string.Concat(Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="pt-card text-center">
+            <div class="pt-photo mx-auto mb-3">
+                @if (!string.IsNullOrEmpty(Model.PhotoUrl)) { <img src="@Model.PhotoUrl" alt="Photo" /> } else { <span>@initials</span> }
+            </div>
+            <h5 class="mb-0">@Model.FullName</h5>
+            <div class="text-muted small">@Model.Designation</div>
+            <span class="badge pt-badge mt-2">@Model.Role?.Name</span>
+            <ul class="list-unstyled text-start small mt-3 mb-0 pt-facts">
+                <li><i class="bi bi-envelope"></i>@Model.Email</li>
+                <li><i class="bi bi-phone"></i>@(Model.Mobile ?? "—")</li>
+                <li><i class="bi bi-clock-history"></i>Last login: @(Model.LastLoginAt?.AddMinutes(330).ToString("dd MMM yyyy, hh:mm tt") ?? "—")</li>
+                <li><i class="bi bi-calendar-plus"></i>Since: @Model.CreatedAt.AddMinutes(330).ToString("dd MMM yyyy")</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="pt-card mb-3">
+            <h6 class="pt-card-title"><i class="bi bi-person-lines-fill"></i>My details</h6>
+            <form method="post" action="/Profile/Save" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div class="row g-2">
+                    <div class="col-md-6"><label class="form-label small">Full name *</label><input class="form-control" name="FullName" value="@Model.FullName" required maxlength="60" data-guard="name" /></div>
+                    <div class="col-md-6"><label class="form-label small">Email (login)</label><input class="form-control" value="@Model.Email" disabled /><div class="form-text">Only the admin can change the email.</div></div>
+                    <div class="col-md-6"><label class="form-label small">Mobile</label><input class="form-control" name="Mobile" value="@Model.Mobile" inputmode="numeric" data-guard="mobile" /></div>
+                    <div class="col-md-6"><label class="form-label small">Gender</label>
+                        <select class="form-select" name="Gender">
+                            <option value="">—</option>
+                            @foreach (var g in new[] { "Female", "Male", "Other" }) { <option selected="@(Model.Gender == g)">@g</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-6"><label class="form-label small">Designation</label><input class="form-control" name="Designation" value="@Model.Designation" maxlength="100" /></div>
+                    <div class="col-md-6"><label class="form-label small">Photo (JPG / PNG, 5 MB)</label><input class="form-control" type="file" name="Photo" accept=".jpg,.jpeg,.png,.webp" /></div>
+                    <div class="col-12"><label class="form-label small">Address</label><input class="form-control" name="Address" value="@Model.Address" maxlength="300" /></div>
+                    <div class="col-md-5"><label class="form-label small">City</label><input class="form-control" name="City" value="@Model.City" maxlength="80" data-guard="place" /></div>
+                    <div class="col-md-4"><label class="form-label small">State</label><input class="form-control" name="State" value="@Model.State" maxlength="80" data-guard="place" /></div>
+                    <div class="col-md-3"><label class="form-label small">PIN</label><input class="form-control" name="Pincode" value="@Model.Pincode" inputmode="numeric" data-guard="pincode" /></div>
+                </div>
+                <button class="btn btn-brand mt-3" type="submit"><i class="bi bi-save me-1"></i>Save changes</button>
+            </form>
+        </div>
+        <div class="pt-card">
+            <h6 class="pt-card-title"><i class="bi bi-key"></i>Change password</h6>
+            <form method="post" action="/Profile/Password">
+                @Html.AntiForgeryToken()
+                <div class="row g-2">
+                    <div class="col-md-4"><label class="form-label small">Current password</label><input class="form-control" type="password" name="CurrentPassword" required autocomplete="current-password" /></div>
+                    <div class="col-md-4"><label class="form-label small">New password</label><input class="form-control" type="password" name="NewPassword" required minlength="8" autocomplete="new-password" /></div>
+                    <div class="col-md-4"><label class="form-label small">New password again</label><input class="form-control" type="password" name="ConfirmPassword" required minlength="8" autocomplete="new-password" /></div>
+                </div>
+                <div class="form-text">At least 8 characters, with letters and numbers.</div>
+                <button class="btn btn-outline-brand mt-3" type="submit"><i class="bi bi-shield-check me-1"></i>Change password</button>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts { <script src="~/js/hem-captcha.js" asp-append-version="true"></script> }
